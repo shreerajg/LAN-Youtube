@@ -3,10 +3,28 @@ import { useFont } from '../context/FontContext';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const fonts = [
-    { id: 'inter', name: 'Inter' },
-    { id: 'roboto', name: 'Roboto' },
-    { id: 'outfit', name: 'Outfit' },
-    { id: 'nunito', name: 'Nunito' }
+    { id: 'inter', name: 'Inter', family: "'Inter', sans-serif" },
+    { id: 'roboto', name: 'Roboto', family: "'Roboto', sans-serif" },
+    { id: 'outfit', name: 'Outfit', family: "'Outfit', sans-serif" },
+    { id: 'nunito', name: 'Nunito', family: "'Nunito', sans-serif" },
+    { id: 'space-grotesk', name: 'Space Grotesk', family: "'Space Grotesk', sans-serif" },
+    { id: 'poppins', name: 'Poppins', family: "'Poppins', sans-serif" },
+    { id: 'montserrat', name: 'Montserrat', family: "'Montserrat', sans-serif" },
+    { id: 'manrope', name: 'Manrope', family: "'Manrope', sans-serif" },
+    { id: 'dm-sans', name: 'DM Sans', family: "'DM Sans', sans-serif" },
+    { id: 'plus-jakarta', name: 'Plus Jakarta Sans', family: "'Plus Jakarta Sans', sans-serif" },
+    { id: 'sora', name: 'Sora', family: "'Sora', sans-serif" },
+    { id: 'quicksand', name: 'Quicksand', family: "'Quicksand', sans-serif" },
+    { id: 'rubik', name: 'Rubik', family: "'Rubik', sans-serif" },
+    { id: 'lato', name: 'Lato', family: "'Lato', sans-serif" },
+    { id: 'open-sans', name: 'Open Sans', family: "'Open Sans', sans-serif" },
+    { id: 'playfair', name: 'Playfair Display', family: "'Playfair Display', serif" },
+    { id: 'merriweather', name: 'Merriweather', family: "'Merriweather', serif" },
+    { id: 'lora', name: 'Lora', family: "'Lora', serif" },
+    { id: 'fira-code', name: 'Fira Code', family: "'Fira Code', monospace" },
+    { id: 'jetbrains-mono', name: 'JetBrains Mono', family: "'JetBrains Mono', monospace" },
+    { id: 'pacifico', name: 'Pacifico', family: "'Pacifico', cursive" },
+    { id: 'caveat', name: 'Caveat', family: "'Caveat', cursive" }
 ];
 
 export default function FontSwitcher() {
@@ -49,7 +67,7 @@ export default function FontSwitcher() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute right-0 mt-2 w-36 bg-slate-800 border border-slate-700 rounded-xl shadow-xl overflow-hidden z-50"
+                        className="absolute right-0 mt-2 w-44 max-h-80 overflow-y-auto bg-slate-800 border border-slate-700 rounded-xl shadow-xl z-50"
                     >
                         <div className="py-1">
                             {fonts.map((f) => (
@@ -59,10 +77,11 @@ export default function FontSwitcher() {
                                         setFont(f.id);
                                         setIsOpen(false);
                                     }}
-                                    className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${
+                                    style={{ fontFamily: f.family, fontSize: f.id === 'caveat' || f.id === 'pacifico' ? 18 : 14 }}
+                                    className={`w-full text-left px-4 py-2 text-slate-300 transition-colors ${
                                         font === f.id
                                             ? 'bg-violet-500/20 text-violet-400'
-                                            : 'text-slate-300 hover:bg-slate-700 hover:text-white'
+                                            : 'hover:bg-slate-700 hover:text-white'
                                     }`}
                                 >
                                     {f.name}
