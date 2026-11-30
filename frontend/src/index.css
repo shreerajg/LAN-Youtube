@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Roboto:wght@300;400;500;700;900&family=Outfit:wght@300;400;500;600;700;800&family=Nunito:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&family=Roboto:wght@300;400;500;700;900&family=Outfit:wght@300;400;500;600;700;800&family=Nunito:wght@300;400;500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&family=Montserrat:wght@300;400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Sora:wght@300;400;500;600;700;800&family=Quicksand:wght@300;400;500;600;700&family=Rubik:wght@300;400;500;600;700;800&family=Lato:wght@300;400;700;900&family=Open+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700;800&family=Merriweather:wght@300;400;700;900&family=Lora:wght@400;500;600;700&family=Fira+Code:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600;700;800&family=Pacifico&family=Caveat:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -146,6 +146,78 @@ body {
 
 [data-font="nunito"] body {
   font-family: 'Nunito', system-ui, sans-serif;
+}
+
+[data-font="space-grotesk"] body {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+
+[data-font="poppins"] body {
+  font-family: 'Poppins', system-ui, sans-serif;
+}
+
+[data-font="montserrat"] body {
+  font-family: 'Montserrat', system-ui, sans-serif;
+}
+
+[data-font="manrope"] body {
+  font-family: 'Manrope', system-ui, sans-serif;
+}
+
+[data-font="dm-sans"] body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+}
+
+[data-font="plus-jakarta"] body {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+[data-font="sora"] body {
+  font-family: 'Sora', system-ui, sans-serif;
+}
+
+[data-font="quicksand"] body {
+  font-family: 'Quicksand', system-ui, sans-serif;
+}
+
+[data-font="rubik"] body {
+  font-family: 'Rubik', system-ui, sans-serif;
+}
+
+[data-font="lato"] body {
+  font-family: 'Lato', system-ui, sans-serif;
+}
+
+[data-font="open-sans"] body {
+  font-family: 'Open Sans', system-ui, sans-serif;
+}
+
+[data-font="playfair"] body {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+[data-font="merriweather"] body {
+  font-family: 'Merriweather', Georgia, serif;
+}
+
+[data-font="lora"] body {
+  font-family: 'Lora', Georgia, serif;
+}
+
+[data-font="fira-code"] body {
+  font-family: 'Fira Code', ui-monospace, monospace;
+}
+
+[data-font="jetbrains-mono"] body {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+[data-font="pacifico"] body {
+  font-family: 'Pacifico', cursive;
+}
+
+[data-font="caveat"] body {
+  font-family: 'Caveat', cursive;
 }
 
 /* ── Custom Scrollbar ── */
