@@ -67,9 +67,23 @@ export default function FontSwitcher() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 10, scale: 0.95 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute right-0 mt-2 w-44 max-h-80 overflow-y-auto bg-slate-800 border border-slate-700 rounded-xl shadow-xl z-50"
+                        className="absolute right-0 mt-2 w-52 bg-slate-800 border border-slate-700 rounded-xl shadow-xl z-50 overflow-hidden"
                     >
-                        <div className="py-1">
+                        {/* Active / default header */}
+                        <div className="px-4 py-2.5 border-b border-slate-700/60 flex items-center gap-2 bg-slate-800/80">
+                            <span className="text-[10px] uppercase tracking-widest text-slate-500 font-bold shrink-0">Active</span>
+                            <span
+                                className="text-xs font-semibold text-violet-300 truncate"
+                                style={{ fontFamily: activeFont.family }}
+                            >
+                                {activeFont.name}
+                            </span>
+                            {font === 'inter' && (
+                                <span className="ml-auto text-[10px] text-slate-500 font-medium shrink-0">(default)</span>
+                            )}
+                        </div>
+
+                        <div className="max-h-64 overflow-y-auto py-1">
                             {fonts.map((f) => (
                                 <button
                                     key={f.id}
@@ -78,16 +92,36 @@ export default function FontSwitcher() {
                                         setIsOpen(false);
                                     }}
                                     style={{ fontFamily: f.family, fontSize: f.id === 'caveat' || f.id === 'pacifico' ? 18 : 14 }}
-                                    className={`w-full text-left px-4 py-2 text-slate-300 transition-colors ${
+                                    className={`w-full text-left px-4 py-2 text-slate-300 transition-colors flex items-center gap-2 ${
                                         font === f.id
                                             ? 'bg-violet-500/20 text-violet-400'
                                             : 'hover:bg-slate-700 hover:text-white'
                                     }`}
                                 >
-                                    {f.name}
+                                    <span className="truncate">{f.name}</span>
+                                    {font === f.id && (
+                                        <svg className="w-3.5 h-3.5 ml-auto shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                        </svg>
+                                    )}
                                 </button>
                             ))}
                         </div>
+
+                        {/* Reset to default */}
+                        <button
+                            onClick={() => {
+                                setFont('inter');
+                                setIsOpen(false);
+                            }}
+                            disabled={font === 'inter'}
+                            className="w-full flex items-center gap-2 px-4 py-2.5 border-t border-slate-700/60 text-xs font-semibold text-slate-400 hover:bg-slate-700 hover:text-white transition-colors disabled:opacity-40 disabled:hover:bg-transparent disabled:cursor-not-allowed"
+                        >
+                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h5M20 20v-5h-5M6 9a7 7 0 1013.9 2M18 15a7 7 0 10-13.9-2" />
+                            </svg>
+                            Reset to default font
+                        </button>
                     </motion.div>
                 )}
             </AnimatePresence>
