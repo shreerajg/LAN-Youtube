@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Navbar from '../components/Navbar'
 import VideoCard, { VideoListCard, VideoCardSkeleton } from '../components/VideoCard'
+import EmptyState from '../components/EmptyState'
 import { getVideos, searchVideos, getInProgressVideos, getStats, clearVideoHistory } from '../api'
 import PlaylistManager from '../components/PlaylistManager'
 import ThemeSwitcher from '../components/ThemeSwitcher'
@@ -458,30 +459,32 @@ export default function HomePage() {
 
                         {/* Empty state */}
                         {displayed.length === 0 && !isSearching && sort !== 'favorites' && (
-                            <div className="flex flex-col items-center justify-center py-32 text-center animate-fade-in">
-                                <div className="text-7xl mb-4">🎬</div>
-                                <p className="text-slate-200 font-bold text-2xl mb-2">No videos yet</p>
-                                <p className="text-slate-500 text-sm max-w-sm">
-                                    Click <strong className="text-violet-400">+ Add Folder</strong> in the top bar to start streaming from any drive — no moving files needed.
-                                </p>
+                            <div className="py-24">
+                                <EmptyState
+                                    icon="🎬"
+                                    title="No videos yet"
+                                    description={<>Click <strong className="text-violet-400">+ Add Folder</strong> in the top bar to start streaming from any drive — no moving files needed.</>}
+                                />
                             </div>
                         )}
 
                         {displayed.length === 0 && !isSearching && sort === 'favorites' && (
-                            <div className="flex flex-col items-center justify-center py-32 text-center animate-fade-in">
-                                <div className="text-7xl mb-4">♥</div>
-                                <p className="text-slate-200 font-bold text-2xl mb-2">No favorites yet</p>
-                                <p className="text-slate-500 text-sm max-w-sm">
-                                    Hover any video card and click the heart icon to add it to your favorites.
-                                </p>
+                            <div className="py-24">
+                                <EmptyState
+                                    icon="♥"
+                                    title="No favorites yet"
+                                    description="Hover any video card and click the heart icon to add it to your favorites."
+                                />
                             </div>
                         )}
 
                         {displayed.length === 0 && isSearching && (
-                            <div className="flex flex-col items-center py-24 text-center animate-fade-in">
-                                <div className="text-5xl mb-4">🔍</div>
-                                <p className="text-slate-300 font-bold text-xl mb-1">No results for "{searchQuery}"</p>
-                                <p className="text-slate-500 text-sm">Try a different search term</p>
+                            <div className="py-24">
+                                <EmptyState
+                                    icon="🔍"
+                                    title={`No results for "${searchQuery}"`}
+                                    description="Try a different search term"
+                                />
                             </div>
                         )}
 

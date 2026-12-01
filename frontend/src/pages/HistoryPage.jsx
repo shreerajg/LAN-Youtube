@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import { getHistory, clearVideoHistory, clearAllHistory } from '../api'
+import EmptyState from '../components/EmptyState'
 
 const staggerContainer = {
     hidden: { opacity: 0 },
@@ -161,15 +162,14 @@ export default function HistoryPage() {
 
                 {/* Empty state */}
                 {!loading && history.length === 0 && (
-                    <div className="flex flex-col items-center justify-center py-32 text-center animate-fade-in">
-                        <div className="text-7xl mb-4">📭</div>
-                        <p className="text-slate-200 font-bold text-2xl mb-2">No watch history yet</p>
-                        <p className="text-slate-500 text-sm mb-6 max-w-xs">
-                            Videos you watch will appear here so you can pick up where you left off.
-                        </p>
-                        <button onClick={() => navigate('/')} className="btn-primary px-6 py-2.5 text-sm font-bold">
-                            Browse Library
-                        </button>
+                    <div className="py-24">
+                        <EmptyState
+                            icon="📭"
+                            title="No watch history yet"
+                            description="Videos you watch will appear here so you can pick up where you left off."
+                            actionLabel="Browse Library"
+                            onAction={() => navigate('/')}
+                        />
                     </div>
                 )}
 

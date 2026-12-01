@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { getSharedFiles, deleteSharedFile } from '../api'
 import { useToast } from '../components/Toast'
+import EmptyState from '../components/EmptyState'
 
 const staggerContainer = {
     hidden: { opacity: 0 },
@@ -205,13 +206,30 @@ export default function FilesPage() {
 
             {/* Files Grid */}
             {loading ? (
-                <div className="flex-1 flex items-center justify-center">
-                    <div className="w-10 h-10 border-4 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin"></div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {Array.from({ length: 8 }).map((_, i) => (
+                        <div key={i} className="rounded-3xl overflow-hidden bg-surface-800 border border-white/[0.03] p-5 s-[180px]">
+                            <div className="flex items-start gap-4 mb-4">
+                                <div className="skeleton w-14 h-14 rounded-2xl" />
+                                <div className="flex-1 space-y-2 pt-1">
+                                    <div className="skeleton h-4 w-3/4" />
+                                    <div className="skeleton h-3 w-1/3" />
+                                </div>
+                            </div>
+                            <div className="skeleton h-3 w-1/2 mt-auto" />
+                        </div>
+                    ))}
                 </div>
             ) : files.length === 0 ? (
-                <div className="flex-1 flex flex-col items-center justify-center text-slate-500 mt-10">
-                    <div className="text-6xl mb-6 opacity-30 grayscale filter blur-[1px]">📂</div>
-                    <p className="font-medium">No files found in this category.</p>
+                <div className="flex-1 flex flex-col items-center justify-center mt-10">
+                    <EmptyState
+                        icon="📂"
+                        title={category === 'all' ? 'No shared files yet' : `No ${category} files`}
+                        description={category === 'all'
+                            ? 'Upload your first file above to share it across your LAN.'
+                            : 'Nothing in this category yet. Upload a file or switch categories.'}
+                        className="py-8"
+                    />
                 </div>
             ) : (
                 <motion.div variants={staggerContainer} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">

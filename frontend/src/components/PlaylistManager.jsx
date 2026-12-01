@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getPlaylists, createPlaylist, deletePlaylist, getPlaylist, addVideoToPlaylist } from '../api'
+import EmptyState from './EmptyState'
 
 export default function PlaylistManager({ videoId, onClose }) {
     const [playlists, setPlaylists] = useState([])
@@ -136,12 +137,18 @@ export default function PlaylistManager({ videoId, onClose }) {
                             </form>
 
                             {loading ? (
-                                <div className="text-center text-slate-500 py-4">Loading...</div>
+                                <div className="space-y-3">
+                                    {Array.from({ length: 3 }).map((_, i) => (
+                                        <div key={i} className="skeleton h-14 rounded-xl" />
+                                    ))}
+                                </div>
                             ) : playlists.length === 0 ? (
-                                <div className="text-center text-slate-500 py-8">
-                                    <div className="text-3xl mb-2">📋</div>
-                                    <p>No playlists yet</p>
-                                    <p className="text-sm">Create one above</p>
+                                <div className="py-6">
+                                    <EmptyState
+                                        icon="📋"
+                                        title="No playlists yet"
+                                        description="Create your first playlist above to start organizing your favorite videos."
+                                    />
                                 </div>
                             ) : (
                                 <div className="space-y-2">
@@ -179,10 +186,12 @@ export default function PlaylistManager({ videoId, onClose }) {
                     ) : (
                         <div>
                             {playlistVideos && playlistVideos.length === 0 ? (
-                                <div className="text-center text-slate-500 py-8">
-                                    <div className="text-3xl mb-2">🎵</div>
-                                    <p>Empty playlist</p>
-                                    <p className="text-sm">Add videos from the grid</p>
+                                <div className="py-6">
+                                    <EmptyState
+                                        icon="🎵"
+                                        title="Empty playlist"
+                                        description="Add videos from the library grid to grow this playlist."
+                                    />
                                 </div>
                             ) : (
                                 <div className="space-y-2">
