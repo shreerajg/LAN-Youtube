@@ -310,6 +310,7 @@ export default function PlayerPage() {
     const [autoPlay, setAutoPlay] = useState(() => localStorage.getItem('phantom_autoplay') === 'true')
     const [shortcutFeedback, setShortcutFeedback] = useState(null)
     const [pipActive, setPipActive] = useState(false)
+    const [buffering, setBuffering] = useState(false)
     const feedbackTimerRef = useRef(null)
 
     const ambientColor = useAmbientColor(video?.thumbnail_url)
@@ -409,7 +410,7 @@ export default function PlayerPage() {
             ],
             settings: ['captions', 'quality', 'speed', 'loop'],
             speed: { selected: savedSpeed, options: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3] },
-            keyboard: { focused: true, global: true },
+            keyboard: { focused: false, global: false },
             tooltips: { controls: true, seek: true },
         }
 
@@ -549,6 +550,67 @@ export default function PlayerPage() {
         }
     }, [video, saveProgress, showFeedback])
 
+    // ── Global Keyboard Shortcuts ──────────────────────────────────────────────
+    useEffect(() => {
+        const handler = (e) => {
+            // Don't hijack browser/modifier shortcuts
+            if (e.ctrlKey || e.metaKey || e.altKey) return
+            // Ignore when typing in inputs/textareas/contenteditable
+            const tag = (e.target?.tagName || '').toLowerCase()
+            if (tag === 'input' || tag === 'textarea' || e.target?.isContentEditable) return
+
+            const p = playerRef.current
+            if (!p) return
+
+            const dur = p.duration || 0
+
+            switch (e.key) {
+                case ' ':
+                case 'k':
+                case 'K':
+                    e.preventDefault()
+                    if (p.paused) { p.play().catch(() => {}) } else { p.pause() }
+                    break
+                case 'ArrowLeft':
+                    e.preventDefault()
+                    p.rewind(5)
+                    break
+                case 'ArrowRight':
+                    e.preventDefault()
+                    p.forward(5)
+                    break
+                case 'ArrowUp':
+                    e.preventDefault()
+                    p.increaseVolume(10)
+                    break
+                case 'ArrowDown':
+                    e.preventDefault()
+                    p.decreaseVolume(10)
+                    break
+                case 'm':
+                case 'M':
+                    e.preventDefault()
+                    p.muted = !p.muted
+                    break
+                case 'f':
+                case 'F':
+                    e.preventDefault()
+                    try { p.toggleFullscreen() } catch { /* fullscreen unavailable */ }
+                    break
+                default:
+                    if (e.key >= '0' && e.key <= '9' && dur > 0) {
+                        e.preventDefault()
+                        const target = (parseInt(e.key, 10) / 10) * dur
+                        p.currentTime = target
+                        showFeedback('⏩', formatDuration(target))
+                    }
+                    break
+            }
+        }
+        window.addEventListener('keydown', handler)
+        return () => window.removeEventListener('keydown', handler)
+    }, [showFeedback])
+
     // Play Next — next in siblings list
     const handlePlayNext = useCallback(() => {
         if (siblings.length === 0) return
@@ -563,15 +625,21 @@ export default function PlayerPage() {
     }, [siblings, navigate])
 
     if (loading) return (
-        <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--c-bg)' }}>
-            <div className="flex flex-col items-center gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center">
-                    <svg className="animate-spin w-8 h-8 text-violet-400" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 00-8 8h4z" />
-                    </svg>
+        <div className="min-h-screen" style={{ background: 'var(--c-bg)' }}>
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6">
+                <div className="skeleton h-16 rounded-xl mb-6" />
+                <div className="skeleton aspect-video rounded-2xl mb-6" />
+                <div className="glass rounded-2xl p-5">
+                    <div className="flex items-center justify-between mb-5">
+                        <div className="skeleton h-6 w-2/3" />
+                        <div className="skeleton h-6 w-20" />
+                    </div>
+                    <div className="flex gap-3 mb-5">
+                        {Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton h-8 w-24 rounded-lg" />)}
+                    </div>
+                    <div className="skeleton h-4 w-full mb-3" />
+                    <div className="skeleton h-4 w-5/6" />
                 </div>
-                <span className="text-slate-400 text-sm">Loading video…</span>
             </div>
         </div>
     )
@@ -690,26 +758,56 @@ export default function PlayerPage() {
                             controls
                             playsInline
                             preload="auto"
-                            onPlaying={() => { setIsPlaying(true); setPlaybackError('') }}
+                            onPlaying={() => { setIsPlaying(true); setPlaybackError(''); setBuffering(false) }}
                             onPause={() => setIsPlaying(false)}
-                            onError={() => setPlaybackError('The video stream could not be decoded. Check that the file is accessible and try again.')}
+                            onWaiting={() => setBuffering(true)}
+                            onCanPlay={() => setBuffering(false)}
+                            onError={() => { setBuffering(false); setPlaybackError('The video stream could not be decoded. Check that the file is accessible and try again.') }}
                         />
                         {!isPlaying && (
                             <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/20 pointer-events-none">
-                                <button
-                                    type="button"
-                                    onClick={event => {
-                                        event.stopPropagation()
-                                        videoRef.current?.play().catch(error => setPlaybackError(error.message || 'Playback could not start.'))
-                                    }}
-                                    className="pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full bg-violet-600/90 text-white shadow-xl shadow-violet-950/50 transition hover:scale-110 hover:bg-violet-500"
-                                    aria-label="Play video"
-                                >
-                                    <svg className="ml-1 h-7 w-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                        <path d="M8 5v14l11-7z" />
-                                    </svg>
-                                </button>
-                                {playbackError && <p role="alert" className="pointer-events-auto max-w-md rounded-lg bg-black/80 px-4 py-2 text-center text-sm text-red-200">{playbackError}</p>}
+                                {buffering ? (
+                                    <div className="pointer-events-auto flex flex-col items-center gap-3">
+                                        <div className="w-12 h-12 border-4 border-violet-500/20 border-t-violet-500 rounded-full animate-spin" />
+                                        <span className="text-xs text-slate-300 font-medium bg-black/60 px-3 py-1 rounded-full backdrop-blur-sm">
+                                            Buffering…
+                                        </span>
+                                    </div>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={event => {
+                                            event.stopPropagation()
+                                            videoRef.current?.play().catch(error => setPlaybackError(error.message || 'Playback could not start.'))
+                                        }}
+                                        className="pointer-events-auto flex h-16 w-16 items-center justify-center rounded-full bg-violet-600/90 text-white shadow-xl shadow-violet-950/50 transition hover:scale-110 hover:bg-violet-500"
+                                        aria-label="Play video"
+                                    >
+                                        <svg className="ml-1 h-7 w-7" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                            <path d="M8 5v14l11-7z" />
+                                        </svg>
+                                    </button>
+                                )}
+                                {playbackError && (
+                                    <div className="pointer-events-auto max-w-md rounded-lg bg-black/80 px-4 py-2 text-center shadow-xl">
+                                        <p role="alert" className="text-sm text-red-200">{playbackError}</p>
+                                        <button
+                                            onClick={e => {
+                                                e.stopPropagation()
+                                                setPlaybackError('')
+                                                setBuffering(false)
+                                                const v = videoRef.current
+                                                if (v) {
+                                                    try { v.load() } catch {}
+                                                    v.play().catch(() => setPlaybackError('Playback could not start. Please try again.'))
+                                                }
+                                            }}
+                                            className="mt-2 text-xs font-semibold text-violet-300 hover:text-violet-200 transition-colors"
+                                        >
+                                            ↻ Retry
+                                        </button>
+                                    </div>
+                                )}
                             </div>
                         )}
                         <AnimatePresence>
