@@ -5,12 +5,26 @@ Removes stale entries for files that no longer exist on disk.
 """
 import os
 import subprocess
+import threading
 from datetime import datetime
 from database import SessionLocal, Video, WatchedFolder
 from thumbnailer import generate_thumbnail, get_duration, thumbnail_path_for
 
 DEFAULT_MEDIA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "media")
 SUPPORTED_EXTS = {".mp4", ".mkv", ".webm", ".avi", ".mov", ".m4v", ".ts", ".flv"}
+
+# ── Scan concurrency guard ─────────────────────────────────────────────────────
+# Scans can be triggered from several places (startup, folder-add, /api/scan).
+# scans module-level flag + lock prevents overlapping scans from stampeding over
+# the same database / thumbnail files.
+_scan_lock = threading.Lock()
+_scan_active = False
+
+
+def scan_running() -> bool:
+    """Return True if a library scan is currently in progress."""
+    with _scan_lock:
+        return _scan_active
 
 
 def get_resolution(video_path: str) -> str | None:
@@ -39,6 +53,33 @@ def get_resolution(video_path: str) -> str | None:
 
 
 def scan_library() -> dict:
+    """
+    Scan the library for new/stale videos (concurrency-guarded).
+
+    Walk all WatchedFolder paths + default media/ recursively, index new
+    video files, and remove stale entries.
+
+    If a scan is already running (e.g. triggered by another request or at
+    startup), this call is skipped to avoid overlapping scans. On skip the
+    returned dict is {"added":0, "removed":0, "skipped":0,
+    "total":None, "skip_scan":True}.
+    """
+    global _scan_active
+
+    with _scan_lock:
+        if _scan_active:
+            return {"added": 0, "removed": 0, "skipped": 0,
+                    "total": None, "skip_scan": True}
+        _scan_active = True
+
+    try:
+        return _run_scan()
+    finally:
+        with _scan_lock:
+            _scan_active = False
+
+
+def _run_scan() -> dict:
     """
     Walk all WatchedFolder paths + default media/ recursively.
     Index new video files, remove stale entries.

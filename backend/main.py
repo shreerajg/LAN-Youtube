@@ -33,7 +33,7 @@ from pydantic import BaseModel
 from datetime import datetime
 
 from database import init_db, get_db, Video, WatchedFolder, SessionLocal, Playlist, PlaylistItem, SharedFile, ClipboardItem, VideoBookmark
-from scanner import scan_library
+from scanner import scan_library, scan_running
 
 # ─── Constants ────────────────────────────────────────────────────────────────
 BASE_DIR      = os.path.dirname(os.path.abspath(__file__))
@@ -622,6 +622,8 @@ def remove_folder(folder_id: int, db: Session = Depends(get_db)):
 # ─── Scan & Stats ─────────────────────────────────────────────────────────────
 @app.post("/api/scan")
 def trigger_scan(background_tasks: BackgroundTasks):
+    if scan_running():
+        return {"status": "scan skipped", "message": "A scan is already in progress"}
     background_tasks.add_task(scan_library)
     return {"status": "scan started"}
 
