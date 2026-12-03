@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import socket
 import asyncio
+import threading
 import uuid
 import mimetypes
 import io
@@ -34,6 +35,7 @@ from datetime import datetime
 
 from database import init_db, get_db, Video, WatchedFolder, SessionLocal, Playlist, PlaylistItem, SharedFile, ClipboardItem, VideoBookmark
 from scanner import scan_library, scan_running
+from collections import defaultdict, deque
 
 # ─── Constants ────────────────────────────────────────────────────────────────
 BASE_DIR      = os.path.dirname(os.path.abspath(__file__))
@@ -49,6 +51,43 @@ HLS_DIR = os.path.join(tempfile.gettempdir(), "lan_youtube_hls")
 os.makedirs(HLS_DIR, exist_ok=True)
 os.makedirs(SHARED_FILES, exist_ok=True)
 active_transcodes = {}
+
+# ─── In-memory rate limiting ───────────────────────────────────────────────────
+# Simple per-client-IP token bucket used to prevent spam/abuse on cheap
+# write endpoints (clipboard, heartbeat). In-memory only: it resets on
+# restart, which is acceptable for a LAN media server.
+_RATE_LIMIT_MAX_BUCKETS = 4096
+_rate_limits = defaultdict(deque)  # ip -> deque of event timestamps
+_ratelimit_lock = threading.Lock()
+
+
+def rate_limit(limit: int, window: float):
+    """
+    Dependency factory: allow at most `limit` calls per `window` seconds,
+    per client IP. Returns a FastAPI dependency that raises HTTP 429 when the
+    limit is exceeded.
+
+    Usage:
+        @app.post("/x")
+        def x(..., _rl: None = Depends(rate_limit(10, 5))):
+            ...
+    """
+    def dependency(request: Request):
+        ip = request.client.host if request.client else "unknown"
+        now = time.time()
+        with _ratelimit_lock:
+            bucket = _rate_limits[ip]
+            # Drop timestamps outside the window
+            while bucket and now - bucket[0] > window:
+                bucket.popleft()
+            if len(bucket) >= limit:
+                raise HTTPException(status_code=429, detail="Too many requests, slow down")
+            bucket.append(now)
+            # Cap the table size to avoid unbounded growth
+            if len(_rate_limits) > _RATE_LIMIT_MAX_BUCKETS:
+                _rate_limits.clear()
+    return dependency
+
 
 MIME_MAP = {
     ".mp4":  "video/mp4",
@@ -984,7 +1023,8 @@ class HeartbeatIn(BaseModel):
 active_peers: Dict[str, dict] = {}
 
 @app.post("/api/lan/heartbeat")
-def lan_heartbeat(body: HeartbeatIn, request: Request):
+def lan_heartbeat(body: HeartbeatIn, request: Request,
+                  _rl: None = Depends(rate_limit(30, 30))):
     client_ip = request.client.host if request.client else "unknown"
     active_peers[body.device_id] = {
         "name": body.name,
@@ -1069,7 +1109,8 @@ def get_clipboard(db: Session = Depends(get_db)):
 
 
 @app.post("/api/clipboard", response_model=ClipboardItemOut)
-async def add_clipboard(body: ClipboardIn, request: Request, db: Session = Depends(get_db)):
+async def add_clipboard(body: ClipboardIn, request: Request, db: Session = Depends(get_db),
+                         _rl: None = Depends(rate_limit(10, 10))):
     if not body.content.strip():
         raise HTTPException(status_code=400, detail="Content cannot be empty")
 
