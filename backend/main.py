@@ -8,7 +8,6 @@ import shutil
 import subprocess
 import socket
 import asyncio
-import threading
 import uuid
 import mimetypes
 import io
@@ -35,7 +34,8 @@ from datetime import datetime
 
 from database import init_db, get_db, Video, WatchedFolder, SessionLocal, Playlist, PlaylistItem, SharedFile, ClipboardItem, VideoBookmark
 from scanner import scan_library, scan_running
-from collections import defaultdict, deque
+from ratelimit import rate_limit
+from pathsafety import safe_hls_segment
 
 # ─── Constants ────────────────────────────────────────────────────────────────
 BASE_DIR      = os.path.dirname(os.path.abspath(__file__))
@@ -45,48 +45,13 @@ SHARED_FILES  = os.path.join(BASE_DIR, "..", "shared_files")
 CHUNK_SIZE    = 5 * 1024 * 1024   # 5 MB
 FFMPEG_PATH   = shutil.which("ffmpeg") or "ffmpeg"
 MAX_CLIPBOARD = 20
+MAX_UPLOAD_SIZE = 2 * 1024 * 1024 * 1024  # 2 GB per shared file
 SERVER_START  = time.time()
 
 HLS_DIR = os.path.join(tempfile.gettempdir(), "lan_youtube_hls")
 os.makedirs(HLS_DIR, exist_ok=True)
 os.makedirs(SHARED_FILES, exist_ok=True)
 active_transcodes = {}
-
-# ─── In-memory rate limiting ───────────────────────────────────────────────────
-# Simple per-client-IP token bucket used to prevent spam/abuse on cheap
-# write endpoints (clipboard, heartbeat). In-memory only: it resets on
-# restart, which is acceptable for a LAN media server.
-_RATE_LIMIT_MAX_BUCKETS = 4096
-_rate_limits = defaultdict(deque)  # ip -> deque of event timestamps
-_ratelimit_lock = threading.Lock()
-
-
-def rate_limit(limit: int, window: float):
-    """
-    Dependency factory: allow at most `limit` calls per `window` seconds,
-    per client IP. Returns a FastAPI dependency that raises HTTP 429 when the
-    limit is exceeded.
-
-    Usage:
-        @app.post("/x")
-        def x(..., _rl: None = Depends(rate_limit(10, 5))):
-            ...
-    """
-    def dependency(request: Request):
-        ip = request.client.host if request.client else "unknown"
-        now = time.time()
-        with _ratelimit_lock:
-            bucket = _rate_limits[ip]
-            # Drop timestamps outside the window
-            while bucket and now - bucket[0] > window:
-                bucket.popleft()
-            if len(bucket) >= limit:
-                raise HTTPException(status_code=429, detail="Too many requests, slow down")
-            bucket.append(now)
-            # Cap the table size to avoid unbounded growth
-            if len(_rate_limits) > _RATE_LIMIT_MAX_BUCKETS:
-                _rate_limits.clear()
-    return dependency
 
 
 MIME_MAP = {
@@ -524,7 +489,7 @@ async def serve_hls_playlist(video_id: int, db: Session = Depends(get_db)):
 
 @app.get("/api/hls/{video_id}/{file_name}")
 async def serve_hls_segment(video_id: int, file_name: str):
-    if not file_name or "/" in file_name or "\\" in file_name or ".." in file_name:
+    if not safe_hls_segment(file_name):
         raise HTTPException(status_code=400, detail="Invalid segment name")
     base = os.path.abspath(os.path.join(HLS_DIR, str(video_id)))
     path = os.path.abspath(os.path.join(base, file_name))
@@ -881,15 +846,29 @@ async def upload_file(
     stored_name = f"{uuid.uuid4().hex}{ext}"
     dest_path = os.path.join(SHARED_FILES, stored_name)
 
-    # Stream write to disk
+    # Stream write to disk, enforcing a hard size cap so a single upload
+    # cannot exhaust disk or memory.
     total_size = 0
-    async with aiofiles.open(dest_path, "wb") as out:
-        while True:
-            chunk = await file.read(1024 * 1024)  # 1 MB chunks
-            if not chunk:
-                break
-            await out.write(chunk)
-            total_size += len(chunk)
+    try:
+        async with aiofiles.open(dest_path, "wb") as out:
+            while True:
+                chunk = await file.read(1024 * 1024)  # 1 MB chunks
+                if not chunk:
+                    break
+                total_size += len(chunk)
+                if total_size > MAX_UPLOAD_SIZE:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"File exceeds the {MAX_UPLOAD_SIZE // (1024**3)} GB upload limit",
+                    )
+                await out.write(chunk)
+    except HTTPException:
+        # Clean up the partial file so we don't leak it on disk.
+        try:
+            os.remove(dest_path)
+        except OSError:
+            pass
+        raise
 
     # Get client IP
     client_ip = request.client.host if request.client else "unknown"
