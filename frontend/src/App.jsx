@@ -26,6 +26,31 @@ function PageWrapper({ children }) {
     )
 }
 
+function RouteLoader() {
+    return (
+        <div className="min-h-screen" style={{ background: 'var(--c-bg)' }}>
+            <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-8">
+                <div className="flex items-center gap-3 mb-4">
+                    <div className="w-8 h-8 rounded-full border-[3px] border-violet-500/20 border-t-violet-500 animate-spin" />
+                    <span className="text-sm font-medium text-slate-400 tracking-wide">Loading workspace…</span>
+                </div>
+                <div className="skeleton h-56 rounded-3xl mb-6" />
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                    {Array.from({ length: 12 }).map((_, i) => (
+                        <div key={i} className="rounded-2xl overflow-hidden bg-surface-800 border border-white/[0.03]">
+                            <div className="skeleton w-full" style={{ paddingBottom: '56.25%' }} />
+                            <div className="p-3 space-y-2">
+                                <div className="skeleton h-4 w-4/5" />
+                                <div className="skeleton h-3 w-2/5" />
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </div>
+    )
+}
+
 function SystemStatusFooter() {
     return (
         <div className="fixed bottom-0 left-0 right-0 z-50 pointer-events-none">
@@ -67,7 +92,7 @@ export default function App() {
     return (
         <ToastProvider>
             <AnimatePresence mode="wait">
-                <Suspense fallback={<div className="min-h-screen grid place-items-center text-slate-400">Loading…</div>}>
+                <Suspense fallback={<RouteLoader />}>
                     <Routes location={location} key={location.pathname}>
                         <Route path="/" element={<PageWrapper><HomePage /></PageWrapper>} />
                         <Route path="/player/:id" element={<PageWrapper><PlayerPage /></PageWrapper>} />
