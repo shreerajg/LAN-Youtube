@@ -34,7 +34,6 @@ from datetime import datetime
 
 from database import init_db, get_db, Video, WatchedFolder, SessionLocal, Playlist, PlaylistItem, SharedFile, ClipboardItem, VideoBookmark
 from scanner import scan_library, scan_running
-from ratelimit import rate_limit
 from pathsafety import safe_hls_segment
 
 # ─── Constants ────────────────────────────────────────────────────────────────
@@ -1002,8 +1001,7 @@ class HeartbeatIn(BaseModel):
 active_peers: Dict[str, dict] = {}
 
 @app.post("/api/lan/heartbeat")
-def lan_heartbeat(body: HeartbeatIn, request: Request,
-                  _rl: None = Depends(rate_limit(30, 30))):
+def lan_heartbeat(body: HeartbeatIn, request: Request):
     client_ip = request.client.host if request.client else "unknown"
     active_peers[body.device_id] = {
         "name": body.name,
@@ -1088,8 +1086,7 @@ def get_clipboard(db: Session = Depends(get_db)):
 
 
 @app.post("/api/clipboard", response_model=ClipboardItemOut)
-async def add_clipboard(body: ClipboardIn, request: Request, db: Session = Depends(get_db),
-                         _rl: None = Depends(rate_limit(10, 10))):
+async def add_clipboard(body: ClipboardIn, request: Request, db: Session = Depends(get_db)):
     if not body.content.strip():
         raise HTTPException(status_code=400, detail="Content cannot be empty")
 
