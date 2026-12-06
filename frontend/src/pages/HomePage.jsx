@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import Navbar from '../components/Navbar'
 import VideoCard, { VideoListCard, VideoCardSkeleton } from '../components/VideoCard'
 import EmptyState from '../components/EmptyState'
-import { getVideos, searchVideos, getInProgressVideos, getStats, clearVideoHistory } from '../api'
+import { getVideos, searchVideos, getInProgressVideos, getStats, getHistory, clearVideoHistory } from '../api'
 import PlaylistManager from '../components/PlaylistManager'
 import ThemeSwitcher from '../components/ThemeSwitcher'
 
@@ -226,6 +226,48 @@ function ContinueWatchingRow({ videos, onAddToPlaylist, onFavoriteToggle, onRemo
     )
 }
 
+// ── Recently Watched Row ─────────────────────────────────────────────────────
+function timeAgo(dateStr) {
+    if (!dateStr) return ''
+    const diff = Math.max(0, Date.now() - new Date(dateStr).getTime())
+    const mins = Math.floor(diff / 60000)
+    const hrs = Math.floor(mins / 60)
+    const days = Math.floor(hrs / 24)
+    if (days > 0) return days === 1 ? '1 day ago' : `${days} days ago`
+    if (hrs > 0) return hrs === 1 ? '1 hour ago' : `${hrs} hours ago`
+    if (mins > 0) return mins === 1 ? '1 minute ago' : `${mins} minutes ago`
+    return 'just now'
+}
+
+function RecentlyWatchedRow({ videos, onAddToPlaylist, onFavoriteToggle, onRemoveHistory }) {
+    if (!videos || videos.length === 0) return null
+
+    return (
+        <section className="mb-10 animate-fade-in">
+            <div className="section-header">
+                <div className="flex items-center gap-2">
+                    <span className="text-base">🕘</span>
+                    <h2>Recently Watched</h2>
+                    <span className="text-xs bg-cyan-500/15 text-cyan-400 border border-cyan-500/20 rounded-full px-2 py-0.5 font-bold">
+                        {videos.length}
+                    </span>
+                </div>
+                <div className="section-line" />
+            </div>
+            <motion.div variants={staggerContainer} initial="hidden" animate="show" className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 stagger">
+                {videos.map(v => (
+                    <div key={v.id} className="relative">
+                        <VideoCard video={v} onAddToPlaylist={onAddToPlaylist} onFavoriteToggle={onFavoriteToggle} onRemoveHistory={onRemoveHistory} />
+                        <span className="absolute bottom-2 left-2 z-20 text-[10px] font-medium text-slate-300 bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded-full border border-white/10">
+                            {timeAgo(v.last_watched_at)}
+                        </span>
+                    </div>
+                ))}
+            </motion.div>
+        </section>
+    )
+}
+
 // ── Category Section (vertical grid) ─────────────────────────────────────────
 function CategorySection({ category, videos, emoji, onAddToPlaylist, onFavoriteToggle, onRemoveHistory }) {
     const [collapsed, setCollapsed] = useState(false)
@@ -271,6 +313,7 @@ const CATEGORY_EMOJIS = {
 export default function HomePage() {
     const [videos, setVideos] = useState([])
     const [inProgress, setInProgress] = useState([])
+    const [recentlyWatched, setRecentlyWatched] = useState([])
     const [stats, setStats] = useState(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
@@ -288,14 +331,17 @@ export default function HomePage() {
         if (!loadedRef.current) setLoading(true)
         setError(null)
         try {
-            const [data, progress, s] = await Promise.all([
+            const [data, progress, s, history] = await Promise.all([
                 getVideos(sort),
                 getInProgressVideos(),
                 getStats(),
+                getHistory(),
             ])
             setVideos(data)
             setInProgress(progress)
             setStats(s)
+            // Recently watched = most recent 6 ever-watched videos (includes completed ones)
+            setRecentlyWatched((history || []).slice(0, 6))
             loadedRef.current = true
         } catch {
             setError('Could not connect to server. Is the backend running?')
@@ -382,6 +428,16 @@ export default function HomePage() {
                         {!isSearching && inProgress.length > 0 && (
                             <ContinueWatchingRow
                                 videos={inProgress}
+                                onAddToPlaylist={setPlaylistVideo}
+                                onFavoriteToggle={fetchAll}
+                                onRemoveHistory={handleRemoveHistory}
+                            />
+                        )}
+
+                        {/* Recently Watched */}
+                        {!isSearching && recentlyWatched.length > 0 && (
+                            <RecentlyWatchedRow
+                                videos={recentlyWatched}
                                 onAddToPlaylist={setPlaylistVideo}
                                 onFavoriteToggle={fetchAll}
                                 onRemoveHistory={handleRemoveHistory}
