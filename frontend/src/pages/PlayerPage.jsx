@@ -293,6 +293,79 @@ function BookmarksPanel({ videoId, playerRef, videoDuration }) {
     )
 }
 
+// ── Playback Speed Quick Menu ────────────────────────────────────────────────
+const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]
+
+function PlaybackSpeedMenu({ playerRef, open, setOpen, menuRef }) {
+    const activeSpeed = playerRef.current?.speed ?? 1
+
+    return (
+        <div className="relative" ref={menuRef}>
+            <button
+                id="speed-menu-btn"
+                onClick={() => setOpen(o => !o)}
+                title="Playback speed"
+                className={`action-chip ${open ? 'theatre-active' : ''}`}
+            >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                        d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span className="hidden sm:inline font-mono text-xs">{activeSpeed}×</span>
+            </button>
+
+            <AnimatePresence>
+                {open && (
+                    <motion.div
+                        initial={{ opacity: 0, y: -8, scale: 0.95 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: -8, scale: 0.95 }}
+                        transition={{ duration: 0.15 }}
+                        className="absolute right-0 top-full mt-2 z-[200] glass rounded-xl border border-white/10 shadow-2xl p-2 min-w-[132px] max-h-64 overflow-y-auto"
+                    >
+                        {SPEEDS.map(s => (
+                            <button
+                                key={s}
+                                onClick={() => {
+                                    try {
+                                        if (playerRef.current) playerRef.current.speed = s
+                                    } catch {}
+                                    setOpen(false)
+                                }}
+                                className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition-colors ${
+                                    Math.abs(activeSpeed - s) < 0.001
+                                        ? 'bg-violet-500/20 text-violet-300 font-semibold'
+                                        : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                                }`}
+                            >
+                                {s}×
+                            </button>
+                        ))}
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </div>
+    )
+}
+
+// ── Loop Toggle ───────────────────────────────────────────────────────────────
+function LoopToggle({ loop, onToggle }) {
+    return (
+        <button
+            id="loop-btn"
+            onClick={onToggle}
+            title={loop ? 'Looping: on' : 'Looping: off'}
+            className={`action-chip ${loop ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40' : ''}`}
+        >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                    d="M4 4v5h5M20 20v-5h-5M6 9a7 7 0 1013.9 2M18 15a7 7 0 10-13.9-2" />
+            </svg>
+            <span className="hidden sm:inline">Loop</span>
+        </button>
+    )
+}
+
 export default function PlayerPage() {
     const { id } = useParams()
     const navigate = useNavigate()
@@ -311,6 +384,9 @@ export default function PlayerPage() {
     const [shortcutFeedback, setShortcutFeedback] = useState(null)
     const [pipActive, setPipActive] = useState(false)
     const [buffering, setBuffering] = useState(false)
+    const [loop, setLoop] = useState(() => localStorage.getItem('phantom_loop') === 'true')
+    const [speedMenuOpen, setSpeedMenuOpen] = useState(false)
+    const speedMenuRef = useRef(null)
     const feedbackTimerRef = useRef(null)
 
     const ambientColor = useAmbientColor(video?.thumbnail_url)
@@ -611,6 +687,33 @@ export default function PlayerPage() {
         return () => window.removeEventListener('keydown', handler)
     }, [showFeedback])
 
+    // Close speed menu when clicking outside
+    useEffect(() => {
+        const onClick = (e) => {
+            if (speedMenuRef.current && !speedMenuRef.current.contains(e.target)) {
+                setSpeedMenuOpen(false)
+            }
+        }
+        document.addEventListener('mousedown', onClick)
+        return () => document.removeEventListener('mousedown', onClick)
+    }, [])
+
+    // Persist loop preference + apply to the underlying <video>
+    const setLoopPref = useCallback((value) => {
+        setLoop(value)
+        localStorage.setItem('phantom_loop', String(value))
+        if (videoRef.current) {
+            videoRef.current.loop = value
+        }
+    }, [])
+
+    // Sync loop onto the HTML video element whenever a new video loads
+    useEffect(() => {
+        if (videoRef.current) {
+            videoRef.current.loop = loop
+        }
+    }, [loop, video])
+
     // Play Next — next in siblings list
     const handlePlayNext = useCallback(() => {
         if (siblings.length === 0) return
@@ -723,6 +826,17 @@ export default function PlayerPage() {
                             <span className="hidden sm:inline">PiP</span>
                         </button>
                     )}
+
+                    {/* Playback Speed */}
+                    <PlaybackSpeedMenu
+                        playerRef={playerRef}
+                        open={speedMenuOpen}
+                        setOpen={setSpeedMenuOpen}
+                        menuRef={speedMenuRef}
+                    />
+
+                    {/* Loop */}
+                    <LoopToggle loop={loop} onToggle={() => setLoopPref(!loop)} />
 
                     <a
                         id="download-video-btn"
