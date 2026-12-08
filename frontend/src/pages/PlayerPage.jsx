@@ -348,6 +348,80 @@ function PlaybackSpeedMenu({ playerRef, open, setOpen, menuRef }) {
     )
 }
 
+// ── Up Next Queue Panel ───────────────────────────────────────────────────────
+function UpNextPanel({ queue, currentId, onPlay, onClear, onShuffle, autoPlay, onToggleAutoPlay }) {
+    if (!queue || queue.length === 0) return null
+
+    return (
+        <div className="border-t border-white/[0.05] pt-4 mt-4">
+            <div className="flex items-center justify-between mb-3">
+                <p className="text-[10px] text-slate-600 uppercase tracking-widest font-bold">
+                    ⏭ Up Next
+                    <span className="text-violet-400 ml-1.5">({queue.length})</span>
+                </p>
+                <div className="flex items-center gap-2">
+                    <button
+                        onClick={onShuffle}
+                        className="text-xs text-slate-500 hover:text-violet-300 font-semibold transition-colors"
+                        title="Shuffle the queue"
+                    >
+                        Shuffle
+                    </button>
+                    <span className="text-slate-700">·</span>
+                    <button
+                        onClick={onClear}
+                        className="text-xs text-slate-500 hover:text-red-400 font-semibold transition-colors"
+                        title="Clear the queue"
+                    >
+                        Clear
+                    </button>
+                </div>
+            </div>
+
+            <div className="flex flex-col gap-2 max-h-64 overflow-y-auto pr-1">
+                {queue.map((v, i) => {
+                    const isCurrent = v.id === currentId
+                    const qname = v.filename.replace(/\.[^/.]+$/, '')
+                    return (
+                        <div
+                            key={v.id}
+                            onClick={() => !isCurrent && onPlay(v.id)}
+                            className={`group flex items-center gap-3 p-2.5 rounded-xl border transition-all ${
+                                isCurrent
+                                    ? 'bg-violet-500/10 border-violet-500/30 cursor-default'
+                                    : 'bg-white/[0.02] border-white/[0.05] cursor-pointer hover:border-violet-500/30 hover:bg-violet-500/5'
+                            }`}
+                        >
+                            <span className="w-5 text-center text-xs font-mono font-bold text-slate-500 shrink-0">
+                                {isCurrent ? '▶' : i + 1}
+                            </span>
+                            <img
+                                src={v.thumbnail_url}
+                                alt=""
+                                loading="lazy"
+                                className="w-16 h-9 rounded object-cover shrink-0 border border-white/10"
+                            />
+                            <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-slate-200 truncate group-hover:text-violet-300 transition-colors">
+                                    {qname}
+                                </p>
+                                <p className="text-[11px] text-slate-500 mt-0.5">
+                                    {v.category} · {formatDuration(v.duration)}
+                                </p>
+                            </div>
+                            {isCurrent && (
+                                <span className="text-[10px] text-violet-400 font-bold uppercase tracking-wider shrink-0">
+                                    Now
+                                </span>
+                            )}
+                        </div>
+                    )
+                })}
+            </div>
+        </div>
+    )
+}
+
 // ── Loop Toggle ───────────────────────────────────────────────────────────────
 function LoopToggle({ loop, onToggle }) {
     return (
@@ -375,6 +449,8 @@ export default function PlayerPage() {
     const [video, setVideo] = useState(null)
     const [siblings, setSiblings] = useState([])
     const siblingsRef = useRef([])
+    const [queue, setQueue] = useState([])
+    const queueRef = useRef([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
     const [theatreMode, setTheatreMode] = useState(false)
@@ -456,6 +532,9 @@ export default function PlayerPage() {
                     const nextVideos = currentIndex >= 0 ? categoryVideos.slice(currentIndex + 1) : []
                     setSiblings(nextVideos)
                     siblingsRef.current = nextVideos
+                    // Populate the Up Next queue with the upcoming videos
+                    setQueue(nextVideos)
+                    queueRef.current = nextVideos
                 })
             })
             .catch(() => setError('Video not found'))
@@ -572,13 +651,13 @@ export default function PlayerPage() {
             showFeedback('⏩', formatDuration(plyr.currentTime))
         })
 
-        // Auto play next on ended
+        // Auto play next on ended (from the Up Next queue)
         plyr.on('ended', () => {
             if (localStorage.getItem('phantom_autoplay') === 'true') {
-                const nextSibs = siblingsRef.current
-                if (nextSibs && nextSibs.length > 0) {
+                const q = queueRef.current
+                if (q && q.length > 0) {
                     setTimeout(() => {
-                        navigate(`/player/${nextSibs[0].id}`)
+                        navigate(`/player/${q[0].id}`)
                     }, 1000)
                 }
             }
@@ -714,18 +793,33 @@ export default function PlayerPage() {
         }
     }, [loop, video])
 
-    // Play Next — next in siblings list
+    // Play Next — first item in the queue
     const handlePlayNext = useCallback(() => {
-        if (siblings.length === 0) return
-        navigate(`/player/${siblings[0].id}`)
-    }, [siblings, navigate])
+        const q = queueRef.current
+        if (q.length === 0) return
+        navigate(`/player/${q[0].id}`)
+    }, [navigate])
 
-    // Shuffle — random sibling
+    // Jump to a specific queued video
+    const handleQueueJump = useCallback((videoId) => {
+        navigate(`/player/${videoId}`)
+    }, [navigate])
+
+    // Play a random queued video
     const handleShuffle = useCallback(() => {
-        if (siblings.length === 0) return
-        const idx = Math.floor(Math.random() * siblings.length)
-        navigate(`/player/${siblings[idx].id}`)
-    }, [siblings, navigate])
+        const q = queueRef.current
+        if (q.length === 0) return
+        const idx = Math.floor(Math.random() * q.length)
+        navigate(`/player/${q[idx].id}`)
+    }, [navigate])
+
+    // Clear the queue
+    const handleClearQueue = useCallback(() => {
+        setQueue([])
+        queueRef.current = []
+        setSiblings([])
+        siblingsRef.current = []
+    }, [])
 
     if (loading) return (
         <div className="min-h-screen" style={{ background: 'var(--c-bg)' }}>
@@ -1037,6 +1131,17 @@ export default function PlayerPage() {
                             </span>
                         </div>
                     )}
+
+                    {/* Up Next Queue */}
+                    <UpNextPanel
+                        queue={queue}
+                        currentId={parseInt(id)}
+                        onPlay={handleQueueJump}
+                        onClear={handleClearQueue}
+                        onShuffle={handleShuffle}
+                        autoPlay={autoPlay}
+                        onToggleAutoPlay={toggleAutoPlay}
+                    />
 
                     {/* Bookmarks Panel */}
                     <BookmarksPanel
