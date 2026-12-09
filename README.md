@@ -63,6 +63,13 @@ npm run dev
 ```
 Access at `http://localhost:5173` — proxies API calls to FastAPI on port 8000.
 
+### Backend tests
+```bash
+cd backend
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
 ---
 
 ## 🎯 Features
@@ -72,13 +79,21 @@ Access at `http://localhost:5173` — proxies API calls to FastAPI on port 8000.
 | **Instant Seeking** | HTTP 206 byte-range streaming — seek to any point instantly |
 | **High-Quality Thumbnails** | FFmpeg extracts 1280×720 JPEG at 10% of duration |
 | **Dark Netflix UI** | Responsive 5-column grid, hover animations, glassmorphism |
-| **Video Player** | Plyr.js with speed control (0.5×–2×), fullscreen, keyboard shortcuts |
+| **Video Player** | Plyr.js with speed control (0.25×–3×), fullscreen, keyboard shortcuts, loop toggle, picture-in-picture, theatre mode |
+| **Playback Speed Menu** | One-click speed select right in the player toolbar |
+| **Up Next Queue** | Queue of upcoming videos with jump, shuffle, and clear — powers auto-play-next |
+| **Recently Watched** | Home-page row of your most recent watches with time-ago badges |
+| **Continue Watching** | Resume partial-progress videos straight from home |
 | **Download Button** | One-click download of any video |
 | **Live Search** | Real-time filter as you type |
 | **Category Filter** | Subfolders auto-become categories |
 | **Multi-Device** | Serves all LAN devices simultaneously |
 | **Auto IP Print** | Shows your `192.168.x.x:8000` address on startup |
-| **UI-Customization** | Choose between Inter, Roboto, Outfit, Nunito fonts.  Choose between light, dark, and auto theme.
+| **Bookmarks** | Save timestamps/chapters per video and jump back to them |
+| **Sleep Timer** | Auto-pause playback after 15/30/60/90 minutes |
+| **UI-Customization** | 22 selectable fonts (with live preview + reset), plus light/dark/auto themes |
+| **Upload Size Limit** | Shared-file uploads capped at 2 GB to protect disk |
+| **Scan Coalescing** | Overlapping library scans are skipped to avoid DB contention |
 | **Chat** | Chat with other users on your LAN |
 | **History** | View your watch history |
 | **Files** | View all files on your LAN |
@@ -87,11 +102,12 @@ Access at `http://localhost:5173` — proxies API calls to FastAPI on port 8000.
 
 | Key | Action |
 |---|---|
-| `Space` | Play / Pause |
+| `Space` / `K` | Play / Pause |
 | `← →` | Seek ±5 seconds |
-| `F` | Toggle fullscreen |
-| `M` | Toggle mute |
 | `↑ ↓` | Volume up / down |
+| `M` | Toggle mute |
+| `F` | Toggle fullscreen |
+| `0–9` | Jump to that % of the video |
 
 ---
 
