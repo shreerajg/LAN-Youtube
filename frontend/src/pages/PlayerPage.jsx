@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import Plyr from 'plyr'
 import { getVideo, getVideos, getStreamUrl, getDownloadUrl, updateProgress, getHlsUrl, getBookmarks, addBookmark, deleteBookmark } from '../api'
 import Hls from 'hls.js'
+import PlaylistManager from '../components/PlaylistManager'
 
 const SPEED_KEY = 'phantom_playback_speed'
 const VOLUME_KEY = 'phantom_volume'
@@ -349,7 +350,7 @@ function PlaybackSpeedMenu({ playerRef, open, setOpen, menuRef }) {
 }
 
 // ── Up Next Queue Panel ───────────────────────────────────────────────────────
-function UpNextPanel({ queue, currentId, onPlay, onClear, onShuffle, autoPlay, onToggleAutoPlay }) {
+function UpNextPanel({ queue, currentId, onPlay, onClear, onShuffle, autoPlay, onToggleAutoPlay, onAddToPlaylist }) {
     if (!queue || queue.length === 0) return null
 
     return (
@@ -409,10 +410,23 @@ function UpNextPanel({ queue, currentId, onPlay, onClear, onShuffle, autoPlay, o
                                     {v.category} · {formatDuration(v.duration)}
                                 </p>
                             </div>
-                            {isCurrent && (
+                            {isCurrent ? (
                                 <span className="text-[10px] text-violet-400 font-bold uppercase tracking-wider shrink-0">
                                     Now
                                 </span>
+                            ) : (
+                                <button
+                                    onClick={e => {
+                                        e.stopPropagation()
+                                        onAddToPlaylist && onAddToPlaylist(v)
+                                    }}
+                                    className="shrink-0 p-1.5 rounded-lg text-slate-500 hover:bg-violet-500/10 hover:text-violet-300 transition-colors opacity-0 group-hover:opacity-100"
+                                    title="Add to playlist"
+                                >
+                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                                    </svg>
+                                </button>
                             )}
                         </div>
                     )
@@ -451,6 +465,7 @@ export default function PlayerPage() {
     const siblingsRef = useRef([])
     const [queue, setQueue] = useState([])
     const queueRef = useRef([])
+    const [playlistVideo, setPlaylistVideo] = useState(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(null)
     const [theatreMode, setTheatreMode] = useState(false)
@@ -1141,6 +1156,7 @@ export default function PlayerPage() {
                         onShuffle={handleShuffle}
                         autoPlay={autoPlay}
                         onToggleAutoPlay={toggleAutoPlay}
+                        onAddToPlaylist={setPlaylistVideo}
                     />
 
                     {/* Bookmarks Panel */}
@@ -1166,6 +1182,13 @@ export default function PlayerPage() {
                     </div>
                 </div>
             </div>
+
+            {playlistVideo && (
+                <PlaylistManager
+                    videoId={playlistVideo.id}
+                    onClose={() => setPlaylistVideo(null)}
+                />
+            )}
         </div>
     )
 }
