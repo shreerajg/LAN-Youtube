@@ -172,6 +172,6 @@ export const deleteBookmark = (bookmarkId) =>
     fetch(`${BASE}/api/bookmarks/${bookmarkId}`, { method: 'DELETE' }).then(r => r.json())
 
 // ─── Watch Statistics ─────────────────────────────────────────────────────────
-export const getWatchStats = () =>
-    fetch(`${BASE}/api/stats/watch`).then(r => r.json())
+export const getWatchStats = (days) =>
+    fetch(`${BASE}/api/stats/watch${days ? `?days=${days}` : ''}`).then(r => r.json())
 

@@ -150,16 +150,24 @@ export default function StatsPage() {
     const [watchStats, setWatchStats] = useState(null)
     const [libStats, setLibStats] = useState(null)
     const [loading, setLoading] = useState(true)
+    const [days, setDays] = useState(null) // null = all time, else number of days
 
     useEffect(() => {
-        Promise.all([getWatchStats(), getStats()])
+        setLoading(true)
+        Promise.all([getWatchStats(days), getStats()])
             .then(([ws, ls]) => {
                 setWatchStats(ws)
                 setLibStats(ls)
             })
             .catch(() => {})
             .finally(() => setLoading(false))
-    }, [])
+    }, [days])
+
+    const RANGES = [
+        { label: '7d', value: 7 },
+        { label: '30d', value: 30 },
+        { label: 'All', value: null },
+    ]
 
     const totalWatchHours = watchStats?.total_watch_hours ?? 0
     const totalWatched = watchStats?.total_videos_watched ?? 0
@@ -189,6 +197,24 @@ export default function StatsPage() {
                     <h1 className="text-4xl font-black font-['Space_Grotesk'] text-white">Your Statistics</h1>
                     <p className="text-slate-500 mt-1">A breakdown of your viewing habits across your library.</p>
                 </motion.div>
+
+                {/* Time-range filter */}
+                <div className="flex items-center gap-2 mb-6 flex-wrap">
+                    <span className="text-xs font-bold uppercase tracking-widest text-slate-500">Range</span>
+                    {RANGES.map(r => (
+                        <button
+                            key={r.label}
+                            onClick={() => setDays(r.value)}
+                            className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors border ${
+                                days === r.value
+                                    ? 'bg-violet-500/20 text-violet-300 border-violet-500/40'
+                                    : 'bg-white/[0.03] text-slate-400 border-white/[0.06] hover:text-white hover:bg-white/[0.06]'
+                            }`}
+                        >
+                            {r.label}
+                        </button>
+                    ))}
+                </div>
 
                 {loading ? (
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10">

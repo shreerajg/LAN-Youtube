@@ -30,7 +30,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from database import init_db, get_db, Video, WatchedFolder, SessionLocal, Playlist, PlaylistItem, SharedFile, ClipboardItem, VideoBookmark
 from scanner import scan_library, scan_running
@@ -1254,13 +1254,17 @@ def delete_bookmark(bookmark_id: int, db: Session = Depends(get_db)):
 
 # ─── Watch Statistics ──────────────────────────────────────────────────────────
 @app.get("/api/stats/watch")
-def get_watch_stats(db: Session = Depends(get_db)):
-    """Rich watch statistics: total time, top videos, category breakdown."""
-    watched = (
-        db.query(Video)
-        .filter(Video.last_watched_at.isnot(None))
-        .all()
-    )
+def get_watch_stats(days: Optional[int] = None, db: Session = Depends(get_db)):
+    """Rich watch statistics: total time, top videos, category breakdown.
+
+    `days` optionally restricts the stats to videos watched within the last
+    N days (e.g. ?days=7 for the past week). Pass 0 or omit for all time.
+    """
+    q = db.query(Video).filter(Video.last_watched_at.isnot(None))
+    if days and days > 0:
+        cutoff = datetime.utcnow() - timedelta(days=days)
+        q = q.filter(Video.last_watched_at >= cutoff)
+    watched = q.all()
     total_watch_secs = sum(v.watch_progress_secs or 0 for v in watched)
     total_videos_watched = len(watched)
 
