@@ -479,6 +479,9 @@ export default function PlayerPage() {
     const [speedMenuOpen, setSpeedMenuOpen] = useState(false)
     const speedMenuRef = useRef(null)
     const feedbackTimerRef = useRef(null)
+    const [upNext, setUpNext] = useState(null) // { video } shown when current video ends
+    const [countdown, setCountdown] = useState(0)
+    const countdownTimerRef = useRef(null)
 
     const ambientColor = useAmbientColor(video?.thumbnail_url)
 
@@ -666,13 +669,25 @@ export default function PlayerPage() {
             showFeedback('⏩', formatDuration(plyr.currentTime))
         })
 
-        // Auto play next on ended (from the Up Next queue)
+        // Auto play next on ended (from the Up Next queue) with a countdown overlay
         plyr.on('ended', () => {
             if (localStorage.getItem('phantom_autoplay') === 'true') {
                 const q = queueRef.current
                 if (q && q.length > 0) {
-                    setTimeout(() => {
-                        navigate(`/player/${q[0].id}`)
+                    const next = q[0]
+                    clearInterval(countdownTimerRef.current)
+                    setUpNext(next)
+                    setCountdown(5)
+                    countdownTimerRef.current = setInterval(() => {
+                        setCountdown(prev => {
+                            if (prev <= 1) {
+                                clearInterval(countdownTimerRef.current)
+                                setUpNext(null)
+                                navigate(`/player/${next.id}`)
+                                return 0
+                            }
+                            return prev - 1
+                        })
                     }, 1000)
                 }
             }
@@ -791,6 +806,16 @@ export default function PlayerPage() {
         document.addEventListener('mousedown', onClick)
         return () => document.removeEventListener('mousedown', onClick)
     }, [])
+
+    // Cancel the auto-advance countdown
+    const cancelUpNext = useCallback(() => {
+        clearInterval(countdownTimerRef.current)
+        setUpNext(null)
+        setCountdown(0)
+    }, [])
+
+    // Clear any pending countdown timer on unmount
+    useEffect(() => () => clearInterval(countdownTimerRef.current), [])
 
     // Persist loop preference + apply to the underlying <video>
     const setLoopPref = useCallback((value) => {
@@ -1033,6 +1058,47 @@ export default function PlayerPage() {
                                 )}
                             </div>
                         )}
+                        {/* Up Next countdown overlay */}
+                        <AnimatePresence>
+                            {upNext && (
+                                <motion.div
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={{ opacity: 0 }}
+                                    className="absolute inset-0 z-[59] flex items-center justify-center bg-black/70 backdrop-blur-sm"
+                                >
+                                    <div className="pointer-events-auto flex flex-col items-center gap-4 max-w-md w-full px-6">
+                                        <p className="text-[10px] uppercase tracking-[0.25em] font-bold text-violet-300">
+                                            Up next in {countdown}s
+                                        </p>
+                                        <div className="flex items-center gap-4 w-full glass rounded-2xl p-4 border border-white/10">
+                                            <img
+                                                src={upNext.thumbnail_url}
+                                                alt=""
+                                                loading="lazy"
+                                                className="w-28 h-16 rounded-lg object-cover shrink-0 border border-white/10"
+                                            />
+                                            <div className="flex-1 min-w-0">
+                                                <p className="text-xs text-slate-400 uppercase tracking-widest font-bold mb-1">Playing next</p>
+                                                <p className="text-sm font-semibold text-white truncate">
+                                                    {upNext.filename.replace(/\.[^/.]+$/, '')}
+                                                </p>
+                                                <p className="text-[11px] text-slate-400 mt-0.5">
+                                                    {upNext.category} · {formatDuration(upNext.duration)}
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <button
+                                            onClick={cancelUpNext}
+                                            className="text-xs font-semibold text-slate-300 hover:text-white bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 px-4 py-2 rounded-lg transition-colors"
+                                        >
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+
                         <AnimatePresence>
                             {shortcutFeedback && (
                                 <motion.div
