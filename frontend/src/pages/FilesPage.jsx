@@ -18,6 +18,7 @@ export default function FilesPage() {
     const [files, setFiles] = useState([])
     const [loading, setLoading] = useState(true)
     const [category, setCategory] = useState('all')
+    const [search, setSearch] = useState('')
     const [uploading, setUploading] = useState(false)
     const [uploadProgress, setUploadProgress] = useState(0)
     const { addToast } = useToast()
@@ -134,6 +135,10 @@ export default function FilesPage() {
         }
     }
 
+    const filteredFiles = search.trim()
+        ? files.filter(f => f.filename.toLowerCase().includes(search.trim().toLowerCase()))
+        : files
+
     return (
         <div className="pt-24 pb-8 px-4 sm:px-8 max-w-7xl mx-auto min-h-screen flex flex-col">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-6">
@@ -144,20 +149,42 @@ export default function FilesPage() {
                     <p className="text-slate-400 text-sm font-medium">Upload and download files across your local network.</p>
                 </div>
                 
-                <div className="flex gap-2 bg-white/[0.03] p-1.5 rounded-2xl border border-white/5 overflow-x-auto hide-scrollbar w-full sm:w-auto shadow-inner backdrop-blur-md">
-                    {['all', 'image', 'video', 'document', 'archive', 'other'].map(c => (
-                        <button
-                            key={c}
-                            onClick={() => setCategory(c)}
-                            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-300 whitespace-nowrap ${
-                                category === c 
-                                ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 shadow-[0_0_15px_rgba(99,102,241,0.2)]' 
-                                : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
-                            }`}
-                        >
-                            {c.charAt(0).toUpperCase() + c.slice(1)}
-                        </button>
-                    ))}
+                <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                    <div className="relative">
+                        <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z" />
+                        </svg>
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                            placeholder="Search files…"
+                            className="input-field w-full sm:w-48 pl-9 pr-8 py-2 text-sm"
+                        />
+                        {search && (
+                            <button onClick={() => setSearch('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white">
+                                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        )}
+                    </div>
+
+                    <div className="flex gap-2 bg-white/[0.03] p-1.5 rounded-2xl border border-white/5 overflow-x-auto hide-scrollbar shadow-inner backdrop-blur-md">
+                        {['all', 'image', 'video', 'document', 'archive', 'other'].map(c => (
+                            <button
+                                key={c}
+                                onClick={() => setCategory(c)}
+                                className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all duration-300 whitespace-nowrap ${
+                                    category === c 
+                                    ? 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 shadow-[0_0_15px_rgba(99,102,241,0.2)]' 
+                                    : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
+                                }`}
+                            >
+                                {c.charAt(0).toUpperCase() + c.slice(1)}
+                            </button>
+                        ))}
+                    </div>
                 </div>
             </div>
 
@@ -220,20 +247,24 @@ export default function FilesPage() {
                         </div>
                     ))}
                 </div>
-            ) : files.length === 0 ? (
+            ) : filteredFiles.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center mt-10">
                     <EmptyState
-                        icon="📂"
-                        title={category === 'all' ? 'No shared files yet' : `No ${category} files`}
-                        description={category === 'all'
-                            ? 'Upload your first file above to share it across your LAN.'
-                            : 'Nothing in this category yet. Upload a file or switch categories.'}
+                        icon={search.trim() ? '🔍' : '📂'}
+                        title={search.trim()
+                            ? `No files match "${search.trim()}"`
+                            : (category === 'all' ? 'No shared files yet' : `No ${category} files`)}
+                        description={search.trim()
+                            ? 'Try a different search term.'
+                            : (category === 'all'
+                                ? 'Upload your first file above to share it across your LAN.'
+                                : 'Nothing in this category yet. Upload a file or switch categories.')}
                         className="py-8"
                     />
                 </div>
             ) : (
                 <motion.div variants={staggerContainer} initial="hidden" animate="show" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                    {files.map(file => (
+                    {filteredFiles.map(file => (
                         <motion.a
                             variants={itemVariants}
                             key={file.id}
