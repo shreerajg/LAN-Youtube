@@ -319,10 +319,19 @@ export default function HomePage() {
     const [error, setError] = useState(null)
     const [searchQuery, setSearchQuery] = useState('')
     const [activeCategory, setActiveCategory] = useState('All')
-    const [sort, setSort] = useState('date_added')
-    const [viewMode, setViewMode] = useState('grid')
+    const [sort, setSort] = useState(() => localStorage.getItem('phantom_home_sort') || 'date_added')
+    const [viewMode, setViewMode] = useState(() => localStorage.getItem('phantom_home_view') || 'grid')
     const [playlistVideo, setPlaylistVideo] = useState(null)
     const loadedRef = useRef(false)
+
+    // Persist the user's preferred sort and view mode across sessions
+    useEffect(() => {
+        localStorage.setItem('phantom_home_sort', sort)
+    }, [sort])
+
+    useEffect(() => {
+        localStorage.setItem('phantom_home_view', viewMode)
+    }, [viewMode])
 
     const categories = ['All', ...[...new Set(videos.map(v => v.category))].sort()]
 
